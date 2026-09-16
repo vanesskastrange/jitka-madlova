@@ -1,7 +1,7 @@
 :root {
-  --accent: #ffeb3b;
-  --warm-yellow: #ffeb3b;
-  --warm-yellow-transparent: rgba(255, 235, 59, 0.52);
+  --accent: #069494;
+  --accent-color: #069494;
+  --accent-transparent: rgba(6, 148, 148, 0.52);
 }
 
 /* This strip is part of the fixed header and therefore remains on screen. */
@@ -13,7 +13,7 @@
   right: 0;
   left: 0;
   height: 10px;
-  background: var(--warm-yellow-transparent);
+  background: var(--accent-transparent);
   pointer-events: none;
 }
 
@@ -23,7 +23,7 @@
   z-index: 2;
 }
 
-/* Replace every active blue accent with the warm-yellow palette. */
+/* Use one teal accent palette across the site. */
 .accent-word,
 .site-footer .accent-word,
 .services-page .accent-word,
@@ -35,15 +35,24 @@
 .back-link:hover,
 .project:hover .project-signature,
 .project:hover .project-signature > span {
-  color: var(--warm-yellow) !important;
+  color: var(--accent-color) !important;
 }
 
 .project-open:focus-visible {
-  outline-color: var(--warm-yellow) !important;
+  outline-color: var(--accent-color) !important;
 }
 
 .portfolio::after {
-  background: var(--warm-yellow) !important;
+  background: var(--accent-color) !important;
+}
+
+/* Reserve space for the fixed header and its accent strip on every view. */
+.portfolio {
+  padding-top: 130px !important;
+}
+
+.detail-page {
+  padding-top: 135px !important;
 }
 
 /* Portfolio photographs stay in full colour until a caption takes their place. */
@@ -62,13 +71,13 @@
 }
 
 .portfolio .project .project-overlay {
-  background: var(--warm-yellow) !important;
+  background: var(--accent-color) !important;
   transition: opacity 0.35s ease !important;
 }
 
 .portfolio .project .project-overlay strong,
 .portfolio .project .project-overlay small {
-  color: #1b1c1a !important;
+  color: #ffffff !important;
 }
 
 .portfolio .project-open:hover .project-overlay,
@@ -101,5 +110,13 @@
 
   .portfolio .project.is-caption-visible .project-overlay {
     opacity: 1 !important;
+  }
+
+  .portfolio {
+    padding-top: 128px !important;
+  }
+
+  .detail-page {
+    padding-top: 138px !important;
   }
 }
