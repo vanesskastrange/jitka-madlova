@@ -82,7 +82,18 @@ const buildPortfolioFromFolder = () => {
     ['Stavba a proporce', 'INTERIÉR / FORMA']
   ];
 
-  const stableImages = [...window.portfolioImages];
+  const preferredOrder = [
+    '01-.jpg', '07c-.jpg', '16c.jpg', '16h.jpg',
+    '20220627_214954.jpg', '20250207_103907.jpg', '20250207_105036.jpg', '20250606_124225.jpg',
+    '20250606_125100.jpg', '20260626_173232.jpg', '20260728_101542.jpg', '20260728_101833.jpg',
+    '20260814_150653.jpg', '2679 - 2013.jpg', 'IMG_1770.JPG', 'IMG_1910.JPG',
+    '03a.jpg', '0a----.jpg', '20250206_125057.jpg', '20240526_115035.jpg',
+    '20260815_125538.jpg', '20260717_185309.jpg', '20250905_113519.jpg', '20251008_195247.jpg'
+  ];
+  const stableImages = [
+    ...preferredOrder,
+    ...window.portfolioImages.filter((file) => !preferredOrder.includes(file))
+  ];
   grid.innerHTML = stableImages.map((file, index) => {
     const layout = layoutClasses[index % layoutClasses.length];
     const fallback = captions[index % captions.length];
