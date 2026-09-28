@@ -12,7 +12,7 @@
   top: 100%;
   right: 0;
   left: 0;
-  height: 4px;
+  height: 10px;
   background: var(--accent-transparent);
   pointer-events: none;
 }
@@ -48,74 +48,11 @@
 
 /* Reserve space for the fixed header and its accent strip on every view. */
 .portfolio {
-  padding-top: 122px !important;
+  padding-top: 130px !important;
 }
 
 .detail-page {
-  padding-top: 127px !important;
-}
-
-/* A quieter typographic scale keeps the work, rather than the chrome, in focus. */
-.detail-page h1,
-.reviews-page h1 {
-  font-size: clamp(34px, 4vw, 60px) !important;
-  margin: 18px 0 34px !important;
-}
-
-.services-list h2 {
-  font-size: clamp(19px, 1.8vw, 26px) !important;
-}
-
-.site-footer {
-  grid-template-columns: minmax(0, 1fr) minmax(250px, 350px) !important;
-  gap: 6vw !important;
-  padding-top: 36px !important;
-  padding-bottom: 52px !important;
-}
-
-.site-footer h2 {
-  max-width: 520px;
-  margin: 12px 0 20px !important;
-  font-size: clamp(30px, 3.2vw, 46px) !important;
-}
-
-.site-footer .contact-intro {
-  margin-bottom: 20px !important;
-  font-size: 12px !important;
-}
-
-.contact-phases {
-  margin-bottom: 24px !important;
-}
-
-/* Start the gallery on a clean shared edge, then introduce a measured stagger. */
-.portfolio .project-grid {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  columns: auto !important;
-  column-gap: 16px !important;
-  row-gap: 28px !important;
-  align-items: start !important;
-}
-
-.portfolio .project,
-.portfolio .project:nth-child(4n + 2),
-.portfolio .project:nth-child(4n + 4) {
-  display: block !important;
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-}
-
-.portfolio .project:nth-child(n + 5):nth-child(4n + 2) {
-  margin-top: 34px !important;
-}
-
-.portfolio .project:nth-child(n + 5):nth-child(4n + 3) {
-  margin-top: 14px !important;
-}
-
-.portfolio .project:nth-child(n + 5):nth-child(4n) {
-  margin-top: 48px !important;
+  padding-top: 135px !important;
 }
 
 /* Portfolio photographs stay in full colour until a caption takes their place. */
@@ -164,7 +101,7 @@
 
 @media (max-width: 700px) {
   .site-header::after {
-    height: 3px;
+    height: 8px;
   }
 
   .portfolio .project .project-overlay {
@@ -176,39 +113,10 @@
   }
 
   .portfolio {
-    padding-top: 120px !important;
+    padding-top: 128px !important;
   }
 
   .detail-page {
-    padding-top: 126px !important;
-  }
-
-  .detail-page h1,
-  .reviews-page h1 {
-    font-size: clamp(30px, 8vw, 44px) !important;
-    margin-bottom: 26px !important;
-  }
-
-  .portfolio .project-grid {
-    grid-template-columns: 1fr !important;
-    row-gap: 24px !important;
-  }
-
-  .portfolio .project:nth-child(n) {
-    margin-top: 0 !important;
-  }
-
-  .site-footer {
-    display: block !important;
-    padding-top: 30px !important;
-    padding-bottom: 44px !important;
-  }
-
-  .site-footer h2 {
-    font-size: clamp(28px, 8vw, 40px) !important;
-  }
-
-  .contact-form {
-    margin-top: 38px !important;
+    padding-top: 138px !important;
   }
 }
