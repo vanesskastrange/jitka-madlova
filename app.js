@@ -301,8 +301,8 @@
      event.preventDefault();
      const rect=(section.closest('.gallery-frame')||section).getBoundingClientRect(), view=window.innerHeight;
      const furthest=window.scrollY+Math.max(0,rect.bottom-view+24);
-     const extra=Math.max(0,Math.min(1,(held-220)/730));
-     const target=Math.min(furthest,window.scrollY+view*(.55+extra*.50));
+     const extra=Math.max(0,Math.min(1,(held-160)/760));
+     const target=Math.min(furthest,window.scrollY+view*(.55+extra*1.50));
      window.scrollTo({top:target,behavior:motionOff.matches?'auto':'smooth'});
    });
    if('ResizeObserver' in window) new ResizeObserver(queue).observe(section);
