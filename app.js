@@ -275,12 +275,34 @@
    window.addEventListener('scroll',queue,{passive:true});
    window.addEventListener('resize',queue,{passive:true});
    window.addEventListener('pageshow',queue);
+   // A click is still half a screen; a deliberate mouse hold carries farther on release.
+   let press=null, release=null;
+   const clearPress=()=>{press=null;release=null;};
+   down?.addEventListener('pointerdown',event=>{
+     clearPress();
+     if(event.pointerType==='mouse'&&event.button===0&&event.isPrimary){
+       press={id:event.pointerId,at:event.timeStamp};
+     }
+   });
+   down?.addEventListener('pointerup',event=>{
+     if(press?.id===event.pointerId&&event.button===0){
+       release={at:event.timeStamp,duration:Math.max(0,event.timeStamp-press.at)};
+     }
+     press=null;
+   });
+   for(const type of ['pointerleave','pointercancel','contextmenu','blur']){
+     down?.addEventListener(type,clearPress);
+   }
+   window.addEventListener('blur',clearPress);
    down?.addEventListener('click',event=>{
+     const held=event.detail>0&&release&&event.timeStamp-release.at<=250?release.duration:0;
+     clearPress();
      if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
      event.preventDefault();
      const rect=(section.closest('.gallery-frame')||section).getBoundingClientRect(), view=window.innerHeight;
      const furthest=window.scrollY+Math.max(0,rect.bottom-view+24);
-     const target=Math.min(furthest,window.scrollY+view*.55);
+     const extra=Math.max(0,Math.min(1,(held-220)/730));
+     const target=Math.min(furthest,window.scrollY+view*(.55+extra*.50));
      window.scrollTo({top:target,behavior:motionOff.matches?'auto':'smooth'});
    });
    if('ResizeObserver' in window) new ResizeObserver(queue).observe(section);
