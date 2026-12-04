@@ -488,7 +488,7 @@ body.has-info-open { overflow:hidden; }
 }
 
 /* A cooler near-white canvas and a shallower header, without changing the panels. */
-body { --page-paper:#fafaf9; background:var(--page-paper); }
+body { background:#fafaf9; }
 .masthead { background:#f2f5f8; border-bottom-color:#e4e9ee; }
 .masthead .mark { color:#f9fafc; }
 .masthead .masthead-inner { padding-block:clamp(12px,1vw,15px); row-gap:3px; }
@@ -515,25 +515,17 @@ body { --page-paper:#fafaf9; background:var(--page-paper); }
 /* A modern typewriter voice and a color-only, reversible menu highlight. */
 .masthead {
   --header-face:"Plex Studio",system-ui,"Segoe UI",sans-serif;
-  --menu-active-ink:#191a18;
-  --menu-active-line:var(--page-paper);
   background:#e6e6e5;
   border-bottom-color:#d6d6d4;
 }
 .masthead .masthead-copy h1 { font-weight:500; letter-spacing:-.043em; }
 .masthead h1 .studio-role,.masthead .masthead-subtitle,.masthead .mini-nav button { font-weight:400; }
 .masthead .mark { font-family:system-ui,"Segoe UI",sans-serif; }
-.masthead .mini-nav button { color:#242424; transition:color var(--menu-fade); }
+.masthead .mini-nav button { color:#242424; }
 .masthead .mini-nav button::before {
   background-color:#232422;
   opacity:var(--rule-tone);
   transition:background-color 640ms cubic-bezier(.25,.55,.35,1), opacity 640ms cubic-bezier(.25,.55,.35,1);
-}
-.masthead .mini-nav button:focus-visible { color:var(--menu-active-ink); }
-.masthead .mini-nav button:focus-visible::before { background-color:var(--menu-active-line); opacity:1; }
-@media (hover:hover) and (pointer:fine) {
-  .masthead .mini-nav button:hover { color:var(--menu-active-ink); }
-  .masthead .mini-nav button:hover::before { background-color:var(--menu-active-line); opacity:1; }
 }
 @media (max-width:480px) {
   .masthead .masthead-copy h1 { font-size:clamp(1.05rem,4.5vw,1.37rem); }
@@ -604,7 +596,6 @@ body { --page-paper:#fafaf9; background:var(--page-paper); }
 }
 .masthead .mini-nav { margin-top:0; row-gap:1px; }
 .masthead .nav-row {
-  --menu-fade:900ms ease-in-out;
   --menu-fill:900ms ease-in-out;
   display:grid; grid-template-columns:minmax(0,1fr) clamp(4.05rem,5.75vw,5.15rem);
   align-items:center; gap:clamp(12px,1.8vw,24px);
@@ -612,15 +603,12 @@ body { --page-paper:#fafaf9; background:var(--page-paper); }
 .masthead .nav-rule {
   position:relative; display:block; height:16px; align-self:center;
 }
-.masthead .nav-rule::before, .masthead .nav-rule::after {
+/* Only the stroke retracts; the full-size hover target stays in place. */
+.masthead .nav-rule::before {
   content:""; position:absolute; inset-inline:0; top:50%; height:1px;
-  pointer-events:none; transform:translateY(-50%) scaleY(.75);
-}
-.masthead .nav-rule::before { background:#242523; opacity:.53; }
-.masthead .nav-rule::after {
-  background:var(--menu-active-line);
-  transform-origin:right center;
-  transform:translateY(-50%) scale(0,.75);
+  pointer-events:none; background:#242523; opacity:.53;
+  transform-origin:left center;
+  transform:translateY(-50%) scale(1,.75);
   transition:transform var(--menu-fill);
 }
 .masthead .mini-nav button {
@@ -629,14 +617,14 @@ body { --page-paper:#fafaf9; background:var(--page-paper); }
   font-size:clamp(.76rem,.92vw,.83rem); line-height:1.2; font-weight:430;
 }
 .masthead .mini-nav button::before { content:none; display:none; }
-.masthead .mini-nav button:focus-visible { outline:1.5px solid var(--menu-active-ink); outline-offset:3px; }
-.masthead .nav-row:has(button:focus-visible) { --menu-fade:0ms; --menu-fill:1.2s ease-out; }
-.masthead .nav-row:has(button:focus-visible) .nav-rule::after { transform:translateY(-50%) scale(1,.75); }
+.masthead .mini-nav button:focus-visible { outline:1.5px solid #242424; outline-offset:3px; }
+.masthead .nav-row:has(button:focus-visible) { --menu-fill:1.2s ease-out; }
+.masthead .nav-row:has(button:focus-visible) .nav-rule::before { transform:translateY(-50%) scale(0,.75); }
 .masthead .mini-nav button:focus-visible { text-shadow:.22px 0 currentColor, -.22px 0 currentColor; }
 @media (hover:hover) and (pointer:fine) {
-  .masthead .nav-row:has(button:hover, .nav-rule:hover) { --menu-fade:0ms; --menu-fill:1.2s ease-out; }
-  .masthead .nav-row:has(button:hover, .nav-rule:hover) .nav-rule::after { transform:translateY(-50%) scale(1,.75); }
-  .masthead .nav-row:has(button:hover, .nav-rule:hover) button { color:var(--menu-active-ink); text-shadow:.22px 0 currentColor, -.22px 0 currentColor; }
+  .masthead .nav-row:has(button:hover, .nav-rule:hover) { --menu-fill:1.2s ease-out; }
+  .masthead .nav-row:has(button:hover, .nav-rule:hover) .nav-rule::before { transform:translateY(-50%) scale(0,.75); }
+  .masthead .nav-row:has(button:hover, .nav-rule:hover) button { text-shadow:.22px 0 currentColor, -.22px 0 currentColor; }
 }
 @media (max-width:710px) {
   .masthead .masthead-inner { --masthead-space-top:28px; --masthead-space-bottom:14px; }
@@ -699,7 +687,7 @@ body { --page-paper:#fafaf9; background:var(--page-paper); }
 }
 
 @media (prefers-reduced-motion:reduce) {
-  .masthead .nav-rule::after, .masthead .mini-nav button { transition:none; }
+  .masthead .nav-rule::before { transition:none; }
 }
 
 
