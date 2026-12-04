@@ -7,17 +7,25 @@
   <link rel="canonical" href="https://jitkamadlova.cz/">
   <title>Ing. arch. Jitka Mádlová — interiérový design</title>
   <meta name="description" content="Jitka Mádlová Studio. Interiérový design, návrhy a realizace.">
-  <link rel="stylesheet" href="style.css?v=d33e9d043e78">
-  <script defer src="app.js?v=93df003154d9"></script>
+  <script>
+    (()=>{if(location.hash||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      try{if(sessionStorage.getItem('jmIntro'))return;sessionStorage.setItem('jmIntro','1');}catch{}
+      document.documentElement.classList.add('has-studio-intro');
+      setTimeout(()=>{const root=document.documentElement;if(!root.classList.contains('intro-running'))root.classList.remove('has-studio-intro');},3200);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=b68019ff53a3">
+  <script defer src="app.js?v=c54c530ce4e0"></script>
 </head>
 <body id="top">
+  <div class="intro-screen" aria-hidden="true"><div class="intro-bg"></div><span class="intro-mark">jm</span></div>
   <a class="skip-link" href="#portfolio">Přejít na realizace</a>
   <header class="masthead">
     <div class="shell masthead-inner">
       <a class="mark" href="#top" aria-label="Jitka Mádlová Studio, začátek stránky"><span aria-hidden="true">jm<span class="mark-dot">.</span></span></a>
       <div class="masthead-copy">
 
-        <h1><span class="typing-copy"><span class="studio-role">ing. arch.</span> <span class="studio-name">Jitka Mádlová</span></span></h1>
+        <h1><span class="studio-role">ing. arch.</span> <span class="studio-name">Jitka Mádlová</span></h1>
         <p class="masthead-subtitle">návrhy a realizace interiérů</p>
       </div>
       <nav class="mini-nav" aria-label="Hlavní navigace">

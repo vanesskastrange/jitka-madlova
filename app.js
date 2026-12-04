@@ -59,151 +59,17 @@
 
 {
  const motionOff=window.matchMedia('(prefers-reduced-motion: reduce)');
- let mosaic=null, mosaicTiles=[];
- const playPhoto=(tile,layer)=>{
-   const {source,cell,photo,content,image,index}=tile;
-   const ready=async()=>{
-     try{await image.decode();}catch{if(!image.naturalWidth)return;}
-     if(mosaic!==layer||layer.classList.contains('is-returning'))return;
-     if(motionOff.matches||!photo.animate){photo.classList.add('is-settled');return;}
-     const from=source.getBoundingClientRect(),to=cell.getBoundingClientRect(),bounds=layer.getBoundingClientRect();
-     const onScreen=from.bottom>0&&from.top<bounds.height;
-     // Offscreen photos enter from an individually staggered position near a viewport edge.
-     const x=onScreen?from.x:bounds.width*(.13+((index*41)%73)/100);
-     const y=onScreen?from.y:bounds.height*(from.bottom<=0?.10:.78+((index*13)%15)/100);
-     const dx=x-to.x,dy=y-to.y;
-     const sx=onScreen?from.width/to.width:.59+((index*7)%12)*.015;
-     const sy=onScreen?from.height/to.height:sx;
-     const sway=(index%2?-1:1)*(28+((index*19)%72));
-     const rise=(index%3===0?1:-1)*(11+((index*11)%36));
-     const point=(progress,nudgeX=0,nudgeY=0)=>`translate3d(${dx*(1-progress)+nudgeX}px,${dy*(1-progress)+nudgeY}px,0) scale(${1+(sx-1)*(1-progress)},${1+(sy-1)*(1-progress)})`;
-     const delay=70+((index*73+19)%740)+index*17;
-     const duration=1770+((index*137+59)%660);
-     const frames=[
-       {offset:0,transform:point(0),opacity:onScreen?1:0,easing:'ease-out'},
-       {offset:.12,transform:point(.08,sway*.22,rise*.23),opacity:.92,easing:'ease-in-out'},
-       {offset:.52,transform:point(.52,sway,rise),opacity:1,easing:'cubic-bezier(.39,.04,.32,1)'},
-       {offset:1,transform:point(1),opacity:1}
-     ];
-     const ratio=(image.naturalWidth/image.naturalHeight)/(to.width/to.height);
-     const crop=`scale(${Math.max(1,ratio)},${Math.max(1,1/ratio)})`;
-     tile.delay=delay; tile.duration=duration; tile.frames=frames; tile.crop=crop;
-     tile.animation=photo.animate(frames,{duration,delay,fill:'forwards'});
-     tile.cropAnimation=content.animate([{transform:'scale(1)'},{transform:crop}],{
-       duration,delay,fill:'both',easing:'ease-in-out'
-     });
-   };
-   ready();
- };
- const reverseMosaic=()=>{
-   if(!mosaic)return 0;
-   // Read every on-screen position first. A quick close must never snap a travelling tile.
-   const positions=mosaicTiles.map(tile=>{
-     const {animation,delay,duration,photo,frames,content,image,crop}=tile;
-     if(!animation)return {tile,progress:0};
-     const progress=Math.min(1,Math.max(0,(Number(animation.currentTime)-delay)/duration));
-     if(progress===0)return {tile,progress};
-     const drift=getComputedStyle(image).transform;
-     if(progress===1)return {tile,progress,transform:frames.at(-1).transform,opacity:1,crop,drift};
-     const state=getComputedStyle(photo);
-     return {tile,progress,transform:state.transform,opacity:Number(state.opacity),crop:getComputedStyle(content).transform,drift};
-   });
-   mosaic.classList.add('is-returning');
-   let remaining=0;
-   const layer=mosaic;
-   for(const {tile,progress,transform,opacity,crop,drift} of positions){
-     const {animation,frames,photo,content,image,index}=tile;
-     if(!animation){landPhoto(tile,layer);continue;}
-     animation.cancel();
-     tile.cropAnimation?.cancel();
-     if(!progress||opacity<=.01){landPhoto(tile,layer);continue;}
-     // Keep the original route, but use one smooth timing curve rather than reversing
-     // the opening's separate easing and stagger. The animation stays compositor-driven.
-     const path=[{offset:0,transform,opacity}];
-     for(const frame of frames.slice(0,-1).reverse()){
-       if(frame.offset<progress){
-         path.push({
-           offset:1-frame.offset/progress,
-           transform:frame.transform,
-           opacity:Math.min(opacity,frame.opacity)
-         });
-       }
-     }
-     const duration=Math.round(230+progress*(230+((index*37)%233)));
-     const timing={duration,easing:'cubic-bezier(.35,.03,.24,1)',fill:'both'};
-     tile.animation=photo.animate(path,timing);
-     tile.cropAnimation=content.animate([{transform:crop},{transform:'scale(1)'}],timing);
-     // A stilling drift avoids a cropped frame at the exact moment the original reappears.
-     tile.driftAnimation=image.animate([{transform:drift},{transform:'none'}],timing);
-     tile.animation.finished.then(()=>landPhoto(tile,layer,true)).catch(()=>{});
-     remaining=Math.max(remaining,duration);
-   }
-   return remaining;
- };
- const landPhoto=(tile,layer,restoreColor=false)=>{
-   if(mosaic!==layer)return;
-   const original=tile.source.querySelector('img');
-   if(restoreColor&&!motionOff.matches&&original?.animate){
-     original.animate([{filter:'grayscale(1)'},{filter:'grayscale(0)'}],{
-       duration:360,easing:'cubic-bezier(.25,.55,.3,1)'
-     });
-   }
-   // The original reappears in grayscale on the same frame the moving copy leaves.
-   tile.source.classList.add('is-mosaic-returned');
-   tile.photo.hidden=true;
- };
- const showMosaic=()=>{
-   const sources=[...document.querySelectorAll('[data-gallery] .project-card')];
-   if(!sources.length)return;
-   mosaic=document.createElement('div');
-   mosaic.className='modal-gallery-mosaic';
-   mosaic.setAttribute('aria-hidden','true');
-   const count=window.innerWidth<650?8:5;
-   mosaic.style.setProperty('--mosaic-rows',String(count));
-   mosaicTiles=[];
-   const markup=document.createDocumentFragment();
-   let index=0;
-   for(let ri=0;ri<count;ri++){
-     const row=document.createElement('div');
-     row.className='mosaic-row';
-     const length=Math.ceil((sources.length-index)/(count-ri));
-     for(let ci=0;ci<length;ci++,index++){
-       const source=sources[index],original=source.querySelector('img');
-       if(!original)continue;
-       const cell=document.createElement('div'),photo=document.createElement('div'),content=document.createElement('div');
-       const image=document.createElement('img');
-       cell.className='mosaic-cell';
-       photo.className='mosaic-photo';
-       content.className='mosaic-content';
-       photo.style.setProperty('--mosaic-drift-delay',(3+(index%8)*.16)+'s');
-       photo.style.setProperty('--mosaic-drift-time',(18+((index*31)%17)*.72)+'s');
-       photo.style.setProperty('--mosaic-drift-x',(((index*23)%33-16)/8)+'%');
-       photo.style.setProperty('--mosaic-drift-y',(((index*17+9)%29-14)/8)+'%');
-       image.alt='';
-       image.decoding='async';
-       image.fetchPriority='low';
-       image.src=original.currentSrc||original.src;
-       content.append(image);
-       photo.append(content);
-       cell.append(photo);
-       row.append(cell);
-       mosaicTiles.push({source,cell,photo,content,image,index});
-     }
-     markup.append(row);
-   }
-   mosaic.append(markup);
-   document.body.append(mosaic);
-   document.body.classList.add('has-mosaic-gallery');
-   const layer=mosaic;
-   mosaicTiles.forEach(tile=>playPhoto(tile,layer));
- };
- const dismiss=(panel)=>{
+ const queuedScroll=new WeakMap();
+ const dismiss=(panel,scroll=0)=>{
    if(!panel.open||panel.classList.contains('is-closing'))return;
+   if(scroll)queuedScroll.set(panel,window.scrollY+scroll);
    if(motionOff.matches){panel.close();return;}
-   const duration=Math.max(240,reverseMosaic()+20);
-   panel.style.setProperty('--mosaic-return-time',duration+'ms');
    panel.classList.add('is-closing');
-   window.setTimeout(()=>{if(panel.open)panel.close();},duration);
+   window.setTimeout(()=>{if(panel.open)panel.close();},240);
+ };
+ const outside=(panel,x,y)=>{
+   const b=panel.getBoundingClientRect();
+   return x<b.left||x>b.right||y<b.top||y>b.bottom;
  };
  document.querySelectorAll('[data-info-open]').forEach(control=>{
    const panel=document.getElementById(control.dataset.infoOpen);
@@ -212,7 +78,6 @@
      if(panel.open)return;
      panel.showModal();
      document.body.classList.add('has-info-open');
-     showMosaic();
      panel.querySelector('.info-close')?.focus({preventScroll:true});
    });
  });
@@ -221,25 +86,147 @@
    panel.addEventListener('cancel',e=>{e.preventDefault();dismiss(panel);});
    panel.addEventListener('close',()=>{
      panel.classList.remove('is-closing');
-     panel.style.removeProperty('--mosaic-return-time');
-     if(!document.querySelector('.info-panel[open]')){
-       document.body.classList.remove('has-info-open');
-       document.body.classList.remove('has-mosaic-gallery');
-       mosaicTiles.forEach(({animation,cropAnimation,driftAnimation,source})=>{
-         animation?.cancel(); cropAnimation?.cancel(); driftAnimation?.cancel();
-         source.classList.remove('is-mosaic-returned');
-       });
-       mosaic?.remove();
-       mosaic=null;
-       mosaicTiles=[];
-     }
+     if(!document.querySelector('.info-panel[open]'))document.body.classList.remove('has-info-open');
+     const scroll=queuedScroll.get(panel);
+     queuedScroll.delete(panel);
+     if(scroll)window.scrollTo({top:scroll,behavior:motionOff.matches?'instant':'smooth'});
    });
    panel.addEventListener('click',e=>{
-     if(e.target!==panel)return;
-     const b=panel.getBoundingClientRect();
-     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss(panel);
+     if(e.target===panel&&outside(panel,e.clientX,e.clientY))dismiss(panel);
    });
+
  });
+ const activePanel=()=>document.querySelector('.info-panel[open]');
+ const allowScroll=(panel,x,y)=>!outside(panel,x,y)&&panel.scrollHeight>panel.clientHeight+2;
+ window.addEventListener('wheel',e=>{
+   const panel=activePanel();
+   if(!panel||e.deltaY<=0||e.ctrlKey||allowScroll(panel,e.clientX,e.clientY))return;
+   e.preventDefault();
+   const step=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?window.innerHeight:1);
+   dismiss(panel,Math.max(28,Math.min(step,window.innerHeight*.65)));
+ },{capture:true,passive:false});
+ window.addEventListener('keydown',e=>{
+   const panel=activePanel();
+   if(!panel||e.defaultPrevented||!['PageDown','ArrowDown'].includes(e.key)||panel.scrollHeight>panel.clientHeight+2)return;
+   e.preventDefault();
+   dismiss(panel,e.key==='PageDown'?window.innerHeight*.65:55);
+ });
+ let swipe=null;
+ window.addEventListener('touchstart',e=>{
+   const panel=activePanel(),t=e.touches[0];
+   swipe=panel&&t&&!allowScroll(panel,t.clientX,t.clientY)?t.clientY:null;
+ },{capture:true,passive:true});
+ window.addEventListener('touchmove',e=>{
+   const panel=activePanel();
+   if(!panel||swipe===null||!e.touches[0])return;
+   const delta=swipe-e.touches[0].clientY;
+   if(delta>32){e.preventDefault();swipe=null;dismiss(panel,delta);}
+ },{capture:true,passive:false});
+}
+
+/* Leave the header in the page. Only the existing monogram sticks at the upper edge. */
+{
+ const mark=document.querySelector('.masthead .mark');
+ if(mark){
+   let originalTop=0,frame=0;
+   const update=()=>{
+     frame=0;
+     mark.classList.toggle('is-docked',window.scrollY>originalTop-10);
+   };
+   const queue=()=>{if(!frame)frame=requestAnimationFrame(update);};
+   const measure=()=>{
+     mark.classList.remove('is-docked');
+     const box=mark.getBoundingClientRect();
+     originalTop=box.top+window.scrollY;
+     mark.style.setProperty('--logo-dock-x',box.left+'px');
+     update();
+   };
+   window.addEventListener('scroll',queue,{passive:true});
+   window.addEventListener('resize',measure,{passive:true});
+   document.fonts?.ready.then(measure);
+   measure();
+ }
+}
+
+/* Scroll into and out of a narrower gallery without changing row layout or cropping a photo. */
+{
+ const grid=document.querySelector('[data-gallery]');
+ const frame=grid?.closest('.gallery-frame');
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const mobile=window.matchMedia('(max-width:710px)');
+ if(grid&&frame){
+   let raf=0,lastScroll=window.scrollY,lastEvent=performance.now(),lastDraw=lastEvent,strength=0,shown=0,velocity=0;
+   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+   const reset=()=>{
+     strength=shown=velocity=0;
+     grid.classList.remove('is-scroll-scaled');
+     grid.style.removeProperty('--gallery-scroll-scale');
+     grid.style.removeProperty('--gallery-scroll-pivot');
+   };
+   const render=(now)=>{
+     raf=0;
+     const dt=clamp(now-lastDraw,8,40)/1000;
+     lastDraw=now;
+     if(reduced.matches||document.body.classList.contains('has-info-open')){reset();return;}
+     strength*=Math.exp(-dt/.145);
+     // A smooth ramp protects the first rows; a damped spring removes abrupt jumps in size.
+     const depth=clamp((window.scrollY-45)/295,0,1);
+     const target=strength*depth*depth*(3-2*depth),omega=15;
+     const delta=shown-target,kick=velocity+omega*delta,decay=Math.exp(-omega*dt);
+     shown=clamp(target+(delta+kick*dt)*decay,0,1);
+     velocity=(velocity-omega*kick*dt)*decay;
+     if(shown<.002&&strength<.004){reset();return;}
+     const rect=frame.getBoundingClientRect();
+     const pivot=clamp(window.innerHeight*.52-rect.top,0,grid.offsetHeight);
+     grid.style.setProperty('--gallery-scroll-pivot',pivot+'px');
+     grid.style.setProperty('--gallery-scroll-scale',String(1-shown*(mobile.matches?.079:.112)));
+     grid.classList.add('is-scroll-scaled');
+     raf=requestAnimationFrame(render);
+   };
+   window.addEventListener('scroll',()=>{
+     const now=performance.now(),y=window.scrollY;
+     const speed=Math.abs(y-lastScroll)/Math.max(14,now-lastEvent);
+     lastScroll=y;lastEvent=now;
+     if(reduced.matches||document.body.classList.contains('has-info-open'))return;
+     const motion=clamp((speed-.17)/2.05,0,1);
+     if(motion>.015){
+       strength=Math.max(strength,motion);
+       if(!raf){lastDraw=now;raf=requestAnimationFrame(render);}
+     }
+   },{passive:true});
+   reduced.addEventListener?.('change',()=>{cancelAnimationFrame(raf);raf=0;reset();});
+ }
+}
+
+/* Only the travelling mark is visible until it meets its real place in the header. */
+{
+ const root=document.documentElement;
+ const curtain=document.querySelector('.intro-screen');
+ const mark=document.querySelector('.masthead .mark');
+ const ghost=curtain?.querySelector('.intro-mark');
+ const bg=curtain?.querySelector('.intro-bg');
+ const finish=()=>{
+   root.classList.remove('has-studio-intro','intro-running');
+   window.removeEventListener('resize',finish);
+   curtain?.remove();
+ };
+ if(root.classList.contains('has-studio-intro')&&mark&&ghost&&bg&&ghost.animate&&!window.scrollY){
+   root.classList.add('intro-running');
+   const b=mark.getBoundingClientRect(),screen=curtain.getBoundingClientRect();
+   const x=(b.left+b.right)/2-screen.width/2,y=(b.top+b.bottom)/2-screen.height/2;
+   ghost.style.width=b.width+'px';
+   ghost.style.fontSize=getComputedStyle(mark).fontSize;
+   const startScale=Math.max(70/b.width,1);
+   const from=`translate(-50%,-50%) scale(${startScale})`;
+   const to=`translate(-50%,-50%) translate(${x}px,${y}px) scale(1)`;
+   const motion=ghost.animate([
+     {offset:0,transform:from,backgroundColor:'transparent'},
+     {offset:1,transform:to,backgroundColor:getComputedStyle(mark).backgroundColor}
+   ],{duration:1090,delay:1000,easing:'cubic-bezier(.38,.04,.22,1)',fill:'both'});
+   bg.animate([{opacity:1},{opacity:0}],{duration:620,delay:1210,easing:'ease-in-out',fill:'both'});
+   motion.finished.then(finish,finish);
+   window.addEventListener('resize',finish,{once:true});
+ }else finish();
 }
 
 {
@@ -252,7 +239,7 @@
    let pending=false;
    const update=()=>{
      pending=false;
-     const r=section.getBoundingClientRect();
+     const r=(section.closest('.gallery-frame')||section).getBoundingClientRect();
      const view=window.innerHeight;
      const p=Math.max(0,Math.min(1,-r.top/Math.max(1,r.height-view)));
      marker.style.setProperty('--gallery-progress',String(p));
@@ -271,9 +258,9 @@
    down?.addEventListener('click',event=>{
      if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
      event.preventDefault();
-     const rect=section.getBoundingClientRect(), view=window.innerHeight;
+     const rect=(section.closest('.gallery-frame')||section).getBoundingClientRect(), view=window.innerHeight;
      const furthest=window.scrollY+Math.max(0,rect.bottom-view+24);
-     const target=Math.min(furthest,window.scrollY+view*.76);
+     const target=Math.min(furthest,window.scrollY+view*.55);
      window.scrollTo({top:target,behavior:motionOff.matches?'auto':'smooth'});
    });
    if('ResizeObserver' in window) new ResizeObserver(queue).observe(section);
