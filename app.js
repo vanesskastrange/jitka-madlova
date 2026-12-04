@@ -328,3 +328,54 @@
    enabled.addEventListener?.('change',clear);
  }
 }
+
+
+/* A tap is the narrow-screen equivalent of viewing the whole photo up close. */
+{
+ const grid=document.querySelector('[data-gallery]');
+ const dialog=document.querySelector('.mobile-photo-dialog');
+ const stage=dialog?.querySelector('.mobile-photo-stage');
+ const touchView=matchMedia('(max-width:710px), (pointer:coarse) and (max-width:970px)');
+ if(grid&&dialog&&stage&&typeof dialog.showModal==='function'){
+   const cards=[...grid.querySelectorAll('.project-card')];
+   let opener=null;
+   const update=()=>{
+     for(const card of cards){
+       const existing=card.querySelector('.project-touch-open');
+       if(!touchView.matches){existing?.remove();continue;}
+       const source=card.querySelector('.project-media img');
+       if(!source||existing)continue;
+       const button=document.createElement('button');
+       button.type='button';
+       button.className='project-touch-open';
+       button.setAttribute('aria-label','Zvětšit fotografii: '+source.alt);
+       card.append(button);
+     }
+     if(!touchView.matches&&dialog.open)dialog.close();
+   };
+   grid.addEventListener('click',event=>{
+     const button=event.target.closest('.project-touch-open');
+     if(!touchView.matches||!button||dialog.open)return;
+     const source=button.closest('.project-card')?.querySelector('.project-media img');
+     if(!source)return;
+     const image=document.createElement('img');
+     image.alt=source.alt;
+     image.src=source.currentSrc||source.src;
+     stage.replaceChildren(image);
+     opener=button;
+     dialog.showModal();
+     document.body.classList.add('has-photo-open');
+     dialog.querySelector('.mobile-photo-close')?.focus({preventScroll:true});
+   });
+   dialog.querySelector('.mobile-photo-close')?.addEventListener('click',()=>dialog.close());
+   dialog.addEventListener('click',event=>{if(event.target===dialog||event.target===stage||event.target.closest('.mobile-photo-stage img'))dialog.close();});
+   dialog.addEventListener('close',()=>{
+     stage.replaceChildren();
+     document.body.classList.remove('has-photo-open');
+     if(opener?.isConnected)opener.focus({preventScroll:true});
+     opener=null;
+   });
+   touchView.addEventListener?.('change',update);
+   update();
+ }
+}

@@ -14,8 +14,8 @@
       setTimeout(()=>{const root=document.documentElement;if(!root.classList.contains('intro-running'))root.classList.remove('has-studio-intro');},3200);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=b68019ff53a3">
-  <script defer src="app.js?v=c54c530ce4e0"></script>
+  <link rel="stylesheet" href="style.css?v=57dcbee7d867">
+  <script defer src="app.js?v=bb71ccb5789e"></script>
 </head>
 <body id="top">
   <div class="intro-screen" aria-hidden="true"><div class="intro-bg"></div><span class="intro-mark">jm</span></div>
@@ -119,5 +119,9 @@
   </dialog>
 
 
+  <dialog class="mobile-photo-dialog" aria-label="Zvětšená fotografie">
+    <button class="mobile-photo-close" type="button" aria-label="Zavřít fotografii">×</button>
+    <div class="mobile-photo-stage"></div>
+  </dialog>
 </body>
 </html>
