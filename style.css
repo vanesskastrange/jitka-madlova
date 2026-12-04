@@ -653,8 +653,9 @@ body { background:#fafaf9; }
   line-height:1.35;
 }
 #kontakt .contact-links a:last-child { border-bottom:0; }
+#kontakt .contact-number { white-space:nowrap; font-variant-numeric:lining-nums tabular-nums; }
 #kontakt .footer-signature {
-  margin:.6rem 0 0;
+  margin:0;
   padding-top:.7rem;
   font-size:.76rem;
 }
@@ -706,3 +707,65 @@ body { background:#fafaf9; }
 .is-justified .project-row { display:flex; gap:var(--photo-gap); height:var(--row-height); min-width:0; }
 .is-justified .project-row .project-card { flex:var(--photo-ratio) 1 0; background:transparent; }
 .is-justified .project-card .project-media img { width:100%; height:100%; object-fit:contain; }
+
+/* The existing gallery stays put: a temporary, unfocusable mosaic moves behind the dialog. */
+.modal-gallery-mosaic {
+  position:fixed; z-index:12; inset:0; overflow:hidden; pointer-events:none; user-select:none;
+  display:grid; grid-template-rows:repeat(var(--mosaic-rows),minmax(0,1fr)); gap:3px;
+  filter:blur(4px) grayscale(1); opacity:1;
+}
+.mosaic-row { display:flex; gap:3px; min-height:0; min-width:0; }
+.mosaic-cell { flex:1 1 0; min-width:0; min-height:0; }
+.mosaic-photo {
+  overflow:hidden; width:100%; height:100%; background:#303331;
+  opacity:0;
+  transform-origin:top left;
+}
+.mosaic-content { width:100%; height:100%; }
+.mosaic-photo img { width:100%; height:100%; display:block; object-fit:fill; }
+.mosaic-photo.is-settled img { object-fit:cover; }
+.has-mosaic-gallery [data-gallery] .project-card:not(.is-mosaic-returned) .project-media { visibility:hidden; }
+.mosaic-photo.is-settled { opacity:1; }
+
+.info-panel::backdrop {
+  background:rgb(24 25 24 / 46%);
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .info-panel[open].is-closing::backdrop { animation-duration:var(--mosaic-return-time,230ms); }
+  .mosaic-photo img { animation:mosaic-drift var(--mosaic-drift-time,23s) ease-in-out var(--mosaic-drift-delay) infinite alternate; }
+  .modal-gallery-mosaic { transition:filter 480ms ease; }
+  .modal-gallery-mosaic.is-returning { filter:blur(0) grayscale(1); }
+  .modal-gallery-mosaic.is-returning .mosaic-photo img { animation-play-state:paused; }
+  @keyframes mosaic-drift {
+    from { transform:none; }
+    to { transform:scale(1.11) translate(var(--mosaic-drift-x,1.6%), var(--mosaic-drift-y,1%)); }
+  }
+  .masthead h1 .typing-copy {
+    display:inline-block;
+    animation:masthead-type 1.45s steps(23,end) .09s both;
+  }
+  @keyframes masthead-type {
+    from { clip-path:inset(0 100% 0 0); }
+    to { clip-path:inset(0); }
+  }
+}
+
+
+/* The two arrows, stationary ticks, and moving tick share one horizontal center. */
+.gallery-frame { --rail-width:clamp(33px,3.8vw,52px); --rail-gap:.25rem; }
+.gallery-frame .gallery-arrow-rail,
+.gallery-frame .gallery-side-end { width:var(--rail-width); margin-inline-start:var(--rail-gap); }
+.gallery-frame::after,
+.gallery-frame .gallery-progress { left:calc(100% + var(--rail-gap) + var(--rail-width) / 2 - 3px); }
+.gallery-frame .gallery-progress::before { left:50%; margin-left:0; transform:translateX(-50%); }
+@media (min-width:711px) and (max-width:780px) {
+  .gallery-frame { --rail-width:31px; --rail-gap:.1rem; }
+}
+@media (max-width:710px) {
+  .gallery-frame { --rail-width:44px; --rail-gap:0px; }
+  .gallery-frame::after,
+  .gallery-frame .gallery-progress { left:auto; right:calc(var(--rail-width) / 2 - 3px); }
+}

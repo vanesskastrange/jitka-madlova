@@ -1,3 +1,5 @@
+'use strict';
+
 /* Build full-width rows from the actual image ratios, without cropping or gaps. */
 {
  const grid=document.querySelector('[data-gallery]');
@@ -54,15 +56,154 @@
  }
 }
 
-'use strict';
 
 {
  const motionOff=window.matchMedia('(prefers-reduced-motion: reduce)');
+ let mosaic=null, mosaicTiles=[];
+ const playPhoto=(tile,layer)=>{
+   const {source,cell,photo,content,image,index}=tile;
+   const ready=async()=>{
+     try{await image.decode();}catch{if(!image.naturalWidth)return;}
+     if(mosaic!==layer||layer.classList.contains('is-returning'))return;
+     if(motionOff.matches||!photo.animate){photo.classList.add('is-settled');return;}
+     const from=source.getBoundingClientRect(),to=cell.getBoundingClientRect(),bounds=layer.getBoundingClientRect();
+     const onScreen=from.bottom>0&&from.top<bounds.height;
+     // Offscreen photos enter from an individually staggered position near a viewport edge.
+     const x=onScreen?from.x:bounds.width*(.13+((index*41)%73)/100);
+     const y=onScreen?from.y:bounds.height*(from.bottom<=0?.10:.78+((index*13)%15)/100);
+     const dx=x-to.x,dy=y-to.y;
+     const sx=onScreen?from.width/to.width:.59+((index*7)%12)*.015;
+     const sy=onScreen?from.height/to.height:sx;
+     const sway=(index%2?-1:1)*(28+((index*19)%72));
+     const rise=(index%3===0?1:-1)*(11+((index*11)%36));
+     const point=(progress,nudgeX=0,nudgeY=0)=>`translate3d(${dx*(1-progress)+nudgeX}px,${dy*(1-progress)+nudgeY}px,0) scale(${1+(sx-1)*(1-progress)},${1+(sy-1)*(1-progress)})`;
+     const delay=70+((index*73+19)%740)+index*17;
+     const duration=1770+((index*137+59)%660);
+     const frames=[
+       {offset:0,transform:point(0),opacity:onScreen?1:0,easing:'ease-out'},
+       {offset:.12,transform:point(.08,sway*.22,rise*.23),opacity:.92,easing:'ease-in-out'},
+       {offset:.52,transform:point(.52,sway,rise),opacity:1,easing:'cubic-bezier(.39,.04,.32,1)'},
+       {offset:1,transform:point(1),opacity:1}
+     ];
+     const ratio=(image.naturalWidth/image.naturalHeight)/(to.width/to.height);
+     const crop=`scale(${Math.max(1,ratio)},${Math.max(1,1/ratio)})`;
+     tile.delay=delay; tile.duration=duration; tile.frames=frames; tile.crop=crop;
+     tile.animation=photo.animate(frames,{duration,delay,fill:'forwards'});
+     tile.cropAnimation=content.animate([{transform:'scale(1)'},{transform:crop}],{
+       duration,delay,fill:'both',easing:'ease-in-out'
+     });
+   };
+   ready();
+ };
+ const reverseMosaic=()=>{
+   if(!mosaic)return 0;
+   // Read every on-screen position first. A quick close must never snap a travelling tile.
+   const positions=mosaicTiles.map(tile=>{
+     const {animation,delay,duration,photo,frames,content,image,crop}=tile;
+     if(!animation)return {tile,progress:0};
+     const progress=Math.min(1,Math.max(0,(Number(animation.currentTime)-delay)/duration));
+     if(progress===0)return {tile,progress};
+     const drift=getComputedStyle(image).transform;
+     if(progress===1)return {tile,progress,transform:frames.at(-1).transform,opacity:1,crop,drift};
+     const state=getComputedStyle(photo);
+     return {tile,progress,transform:state.transform,opacity:Number(state.opacity),crop:getComputedStyle(content).transform,drift};
+   });
+   mosaic.classList.add('is-returning');
+   let remaining=0;
+   const layer=mosaic;
+   for(const {tile,progress,transform,opacity,crop,drift} of positions){
+     const {animation,frames,photo,content,image,index}=tile;
+     if(!animation){landPhoto(tile,layer);continue;}
+     animation.cancel();
+     tile.cropAnimation?.cancel();
+     if(!progress||opacity<=.01){landPhoto(tile,layer);continue;}
+     // Keep the original route, but use one smooth timing curve rather than reversing
+     // the opening's separate easing and stagger. The animation stays compositor-driven.
+     const path=[{offset:0,transform,opacity}];
+     for(const frame of frames.slice(0,-1).reverse()){
+       if(frame.offset<progress){
+         path.push({
+           offset:1-frame.offset/progress,
+           transform:frame.transform,
+           opacity:Math.min(opacity,frame.opacity)
+         });
+       }
+     }
+     const duration=Math.round(230+progress*(230+((index*37)%233)));
+     const timing={duration,easing:'cubic-bezier(.35,.03,.24,1)',fill:'both'};
+     tile.animation=photo.animate(path,timing);
+     tile.cropAnimation=content.animate([{transform:crop},{transform:'scale(1)'}],timing);
+     // A stilling drift avoids a cropped frame at the exact moment the original reappears.
+     tile.driftAnimation=image.animate([{transform:drift},{transform:'none'}],timing);
+     tile.animation.finished.then(()=>landPhoto(tile,layer,true)).catch(()=>{});
+     remaining=Math.max(remaining,duration);
+   }
+   return remaining;
+ };
+ const landPhoto=(tile,layer,restoreColor=false)=>{
+   if(mosaic!==layer)return;
+   const original=tile.source.querySelector('img');
+   if(restoreColor&&!motionOff.matches&&original?.animate){
+     original.animate([{filter:'grayscale(1)'},{filter:'grayscale(0)'}],{
+       duration:360,easing:'cubic-bezier(.25,.55,.3,1)'
+     });
+   }
+   // The original reappears in grayscale on the same frame the moving copy leaves.
+   tile.source.classList.add('is-mosaic-returned');
+   tile.photo.hidden=true;
+ };
+ const showMosaic=()=>{
+   const sources=[...document.querySelectorAll('[data-gallery] .project-card')];
+   if(!sources.length)return;
+   mosaic=document.createElement('div');
+   mosaic.className='modal-gallery-mosaic';
+   mosaic.setAttribute('aria-hidden','true');
+   const count=window.innerWidth<650?8:5;
+   mosaic.style.setProperty('--mosaic-rows',String(count));
+   mosaicTiles=[];
+   const markup=document.createDocumentFragment();
+   let index=0;
+   for(let ri=0;ri<count;ri++){
+     const row=document.createElement('div');
+     row.className='mosaic-row';
+     const length=Math.ceil((sources.length-index)/(count-ri));
+     for(let ci=0;ci<length;ci++,index++){
+       const source=sources[index],original=source.querySelector('img');
+       if(!original)continue;
+       const cell=document.createElement('div'),photo=document.createElement('div'),content=document.createElement('div');
+       const image=document.createElement('img');
+       cell.className='mosaic-cell';
+       photo.className='mosaic-photo';
+       content.className='mosaic-content';
+       photo.style.setProperty('--mosaic-drift-delay',(3+(index%8)*.16)+'s');
+       photo.style.setProperty('--mosaic-drift-time',(18+((index*31)%17)*.72)+'s');
+       photo.style.setProperty('--mosaic-drift-x',(((index*23)%33-16)/8)+'%');
+       photo.style.setProperty('--mosaic-drift-y',(((index*17+9)%29-14)/8)+'%');
+       image.alt='';
+       image.decoding='async';
+       image.fetchPriority='low';
+       image.src=original.currentSrc||original.src;
+       content.append(image);
+       photo.append(content);
+       cell.append(photo);
+       row.append(cell);
+       mosaicTiles.push({source,cell,photo,content,image,index});
+     }
+     markup.append(row);
+   }
+   mosaic.append(markup);
+   document.body.append(mosaic);
+   document.body.classList.add('has-mosaic-gallery');
+   const layer=mosaic;
+   mosaicTiles.forEach(tile=>playPhoto(tile,layer));
+ };
  const dismiss=(panel)=>{
    if(!panel.open||panel.classList.contains('is-closing'))return;
    if(motionOff.matches){panel.close();return;}
+   const duration=Math.max(240,reverseMosaic()+20);
+   panel.style.setProperty('--mosaic-return-time',duration+'ms');
    panel.classList.add('is-closing');
-   window.setTimeout(()=>{if(panel.open)panel.close();},240);
+   window.setTimeout(()=>{if(panel.open)panel.close();},duration);
  };
  document.querySelectorAll('[data-info-open]').forEach(control=>{
    const panel=document.getElementById(control.dataset.infoOpen);
@@ -71,6 +212,7 @@
      if(panel.open)return;
      panel.showModal();
      document.body.classList.add('has-info-open');
+     showMosaic();
      panel.querySelector('.info-close')?.focus({preventScroll:true});
    });
  });
@@ -79,7 +221,18 @@
    panel.addEventListener('cancel',e=>{e.preventDefault();dismiss(panel);});
    panel.addEventListener('close',()=>{
      panel.classList.remove('is-closing');
-     if(!document.querySelector('.info-panel[open]'))document.body.classList.remove('has-info-open');
+     panel.style.removeProperty('--mosaic-return-time');
+     if(!document.querySelector('.info-panel[open]')){
+       document.body.classList.remove('has-info-open');
+       document.body.classList.remove('has-mosaic-gallery');
+       mosaicTiles.forEach(({animation,cropAnimation,driftAnimation,source})=>{
+         animation?.cancel(); cropAnimation?.cancel(); driftAnimation?.cancel();
+         source.classList.remove('is-mosaic-returned');
+       });
+       mosaic?.remove();
+       mosaic=null;
+       mosaicTiles=[];
+     }
    });
    panel.addEventListener('click',e=>{
      if(e.target!==panel)return;
