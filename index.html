@@ -8,14 +8,13 @@
   <title>Ing. arch. Jitka Mádlová — interiérový design</title>
   <meta name="description" content="Ing. arch. Jitka Mádlová navrhuje a realizuje interiéry na míru. Prohlédněte si portfolio a zjistěte, jak probíhá spolupráce od konzultace po realizaci.">
   <script>
-    (()=>{if(location.hash||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-      try{if(sessionStorage.getItem('jmIntro'))return;sessionStorage.setItem('jmIntro','1');}catch{}
+    (()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
       document.documentElement.classList.add('has-studio-intro');
       setTimeout(()=>{const root=document.documentElement;if(!root.classList.contains('intro-running'))root.classList.remove('has-studio-intro');},3200);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=57dcbee7d867">
-  <script defer src="app.js?v=bb71ccb5789e"></script>
+  <link rel="stylesheet" href="style.css?v=42748bf3e36e">
+  <script defer src="app.js?v=f08e56a2f510"></script>
 </head>
 <body id="top">
   <div class="intro-screen" aria-hidden="true"><div class="intro-bg"></div><span class="intro-mark">jm</span></div>
@@ -28,6 +27,9 @@
         <h1><span class="studio-role">ing. arch.</span> <span class="studio-name">Jitka Mádlová</span></h1>
         <p class="masthead-subtitle">návrhy a realizace interiérů</p>
       </div>
+      <button class="mobile-menu-toggle" type="button" aria-label="Otevřít menu" aria-controls="mobile-menu" aria-expanded="false">
+        <svg width="26" height="22" viewBox="0 0 26 22" fill="none" aria-hidden="true"><path d="M1 4h24M5 11h20M9 18h16" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
       <nav class="mini-nav" aria-label="Hlavní navigace">
         <div class="nav-row"><span class="nav-rule" aria-hidden="true"></span><button type="button" data-info-open="studio"><span>o mně</span></button></div>
         <div class="nav-row"><span class="nav-rule" aria-hidden="true"></span><button type="button" data-info-open="sluzby"><span>služby</span></button></div>
@@ -35,6 +37,19 @@
       </nav>
     </div>
   </header>
+
+  <dialog class="mobile-menu" id="mobile-menu" aria-label="Menu">
+    <div class="mobile-menu-inner">
+      <button type="button" class="mobile-menu-close" aria-label="Zavřít menu">
+        <svg width="23" height="23" viewBox="0 0 23 23" fill="none" aria-hidden="true"><path d="m5 5 13 13M18 5 5 18" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <nav class="mobile-menu-links" aria-label="Hlavní navigace">
+        <button type="button" data-info-open="studio">o mně</button>
+        <button type="button" data-info-open="sluzby">služby</button>
+        <button type="button" data-info-open="kontakt">kontakt</button>
+      </nav>
+    </div>
+  </dialog>
 
   <main class="shell">
     <section class="portfolio" id="portfolio" aria-labelledby="portfolio-title">

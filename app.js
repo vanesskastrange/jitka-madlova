@@ -210,7 +210,7 @@
    window.removeEventListener('resize',finish);
    curtain?.remove();
  };
- if(root.classList.contains('has-studio-intro')&&mark&&ghost&&bg&&ghost.animate&&!window.scrollY){
+ if(root.classList.contains('has-studio-intro')&&mark&&ghost&&bg&&ghost.animate){
    root.classList.add('intro-running');
    const b=mark.getBoundingClientRect(),screen=curtain.getBoundingClientRect();
    const x=(b.left+b.right)/2-screen.width/2,y=(b.top+b.bottom)/2-screen.height/2;
@@ -222,8 +222,8 @@
    const motion=ghost.animate([
      {offset:0,transform:from,backgroundColor:'transparent'},
      {offset:1,transform:to,backgroundColor:getComputedStyle(mark).backgroundColor}
-   ],{duration:1090,delay:1000,easing:'cubic-bezier(.38,.04,.22,1)',fill:'both'});
-   bg.animate([{opacity:1},{opacity:0}],{duration:620,delay:1210,easing:'ease-in-out',fill:'both'});
+   ],{duration:1550,delay:1200,easing:'cubic-bezier(.38,.04,.22,1)',fill:'both'});
+   bg.animate([{opacity:1},{opacity:0}],{duration:900,delay:1460,easing:'ease-in-out',fill:'both'});
    motion.finished.then(finish,finish);
    window.addEventListener('resize',finish,{once:true});
  }else finish();
@@ -377,5 +377,30 @@
    });
    touchView.addEventListener?.('change',update);
    update();
+ }
+}
+
+/* The phone menu is a native modal; its options reuse the original info panels. */
+{
+ const menu=document.querySelector('.mobile-menu');
+ const toggle=document.querySelector('.mobile-menu-toggle');
+ const narrow=matchMedia('(max-width:710px)');
+ if(menu&&toggle&&typeof menu.showModal==='function'){
+   document.documentElement.classList.add('has-mobile-menu');
+   const close=()=>{
+     if(menu.open)menu.close();
+     toggle.setAttribute('aria-expanded','false');
+   };
+   toggle.addEventListener('click',()=>{
+     if(!narrow.matches||menu.open)return;
+     menu.showModal();
+     toggle.setAttribute('aria-expanded','true');
+   });
+   menu.querySelector('.mobile-menu-close')?.addEventListener('click',close);
+   menu.addEventListener('close',()=>toggle.setAttribute('aria-expanded','false'));
+   menu.addEventListener('click',event=>{
+     if(event.target.closest('[data-info-open]'))close();
+   },true);
+   narrow.addEventListener?.('change',()=>{if(!narrow.matches)close();});
  }
 }
