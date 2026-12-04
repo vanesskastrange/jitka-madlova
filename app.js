@@ -404,3 +404,27 @@
    narrow.addEventListener?.('change',()=>{if(!narrow.matches)close();});
  }
 }
+
+/* Keep the phone's up arrow out of the way until the gallery is underway. */
+{
+ const button=document.querySelector('.mobile-back-top');
+ const logo=document.querySelector('.masthead .mark');
+ const phone=matchMedia('(max-width:710px)');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ if(button){
+   let frame=0;
+   const update=()=>{
+     frame=0;
+     const hide=!phone.matches||window.scrollY<Math.max(250,window.innerHeight*.55);
+     if(hide&&!button.hidden&&document.activeElement===button)logo?.focus({preventScroll:true});
+     button.hidden=hide;
+   };
+   const queue=()=>{if(!frame)frame=requestAnimationFrame(update);};
+   window.addEventListener('scroll',queue,{passive:true});
+   window.addEventListener('resize',queue,{passive:true});
+   window.addEventListener('pageshow',queue);
+   phone.addEventListener?.('change',queue);
+   button.addEventListener('click',()=>window.scrollTo({top:0,behavior:reduced.matches?'instant':'smooth'}));
+   update();
+ }
+}
