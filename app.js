@@ -198,15 +198,16 @@
  }
 }
 
-/* Only the travelling mark is visible until it meets its real place in the header. */
+/* Animate the real monogram artwork, not a copy that must be swapped at landing. */
 {
  const root=document.documentElement;
  const curtain=document.querySelector('.intro-screen');
  const mark=document.querySelector('.masthead .mark');
- const ghost=curtain?.querySelector('.intro-mark');
+ const art=mark?.querySelector('.mark-art');
  const bg=curtain?.querySelector('.intro-bg');
  let motion=null,observer=null,frame=0,ended=false;
  const finish=()=>{
+   if(ended)return;
    ended=true;
    cancelAnimationFrame(frame);
    observer?.disconnect();
@@ -214,21 +215,16 @@
    window.removeEventListener('resize',finish);
    window.removeEventListener('scroll',queue);
    curtain?.remove();
+   motion?.cancel();
  };
  const keyframes=()=>{
    const b=mark.getBoundingClientRect(),screen=curtain.getBoundingClientRect();
-   const style=getComputedStyle(mark);
-   const x=(b.left+b.right)/2-(screen.left+screen.width/2);
-   const y=(b.top+b.bottom)/2-(screen.top+screen.height/2);
-   ghost.style.width=b.width+'px';
-   ghost.style.height=b.height+'px';
-   for(const name of ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','color','borderRadius']){
-     ghost.style[name]=style[name];
-   }
+   const x=screen.left+screen.width/2-(b.left+b.right)/2;
+   const y=screen.top+screen.height/2-(b.top+b.bottom)/2;
    const scale=Math.max(70/b.width,1);
    return [
-     {offset:0,transform:`translate(-50%,-50%) scale(${scale})`,backgroundColor:'transparent'},
-     {offset:1,transform:`translate(-50%,-50%) translate(${x}px,${y}px) scale(1)`,backgroundColor:style.backgroundColor}
+     {transform:`translate(${x}px,${y}px) scale(${scale})`,backgroundColor:'transparent'},
+     {transform:'translate(0px,0px) scale(1)',backgroundColor:getComputedStyle(art).getPropertyValue('--ink').trim()}
    ];
  };
  const queue=()=>{
@@ -238,9 +234,9 @@
      if(!ended)motion.effect.setKeyframes(keyframes());
    });
  };
- if(root.classList.contains('has-studio-intro')&&mark&&ghost&&bg&&ghost.animate){
+ if(root.classList.contains('has-studio-intro')&&mark&&art?.animate&&bg){
    root.classList.add('intro-running');
-   motion=ghost.animate(keyframes(),{duration:1550,delay:1200,easing:'cubic-bezier(.38,.04,.22,1)',fill:'both'});
+   motion=art.animate(keyframes(),{duration:1550,delay:1200,easing:'cubic-bezier(.38,.04,.22,1)',fill:'both'});
    bg.animate([{opacity:1},{opacity:0}],{duration:900,delay:1460,easing:'ease-in-out',fill:'both'});
    motion.finished.then(finish,finish);
    if('ResizeObserver'in window){
