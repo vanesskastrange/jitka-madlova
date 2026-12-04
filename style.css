@@ -29,7 +29,7 @@ img { display: block; width: 100%; }
 .masthead { background: var(--slate); border-bottom: 1px solid #d5d0c3; }
 .masthead-inner { display: grid; grid-template-columns: auto minmax(0, 1fr) clamp(167px, 25vw, 322px); gap: clamp(20px, 4vw, 66px); align-items: center; padding-block: clamp(26px, 4.1vw, 58px); }
 .mark { display: grid; place-items: center; width: clamp(60px, 8.3vw, 109px); aspect-ratio: 1; border-radius: 50%; background: var(--ink); color: var(--paper); font: 400 clamp(35px, 4.8vw, 65px)/.7 var(--serif); letter-spacing: -.105em; transition: background .2s ease; }
-.mark > span { transform: translate(-.04em, -.09em); }
+.mark > span, .intro-mark > span { transform: translate(-.04em, -.09em); }
 .mark:hover { text-decoration: none; }
 .mark-dot { color: #b6c2a3; }
 .masthead h1 { font: 400 clamp(2.4rem, 5vw, 5rem)/1.01 var(--serif); margin: .14em 0; letter-spacing: -.055em; }

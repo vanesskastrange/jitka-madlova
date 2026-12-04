@@ -205,26 +205,50 @@
  const mark=document.querySelector('.masthead .mark');
  const ghost=curtain?.querySelector('.intro-mark');
  const bg=curtain?.querySelector('.intro-bg');
+ let motion=null,observer=null,frame=0,ended=false;
  const finish=()=>{
+   ended=true;
+   cancelAnimationFrame(frame);
+   observer?.disconnect();
    root.classList.remove('has-studio-intro','intro-running');
    window.removeEventListener('resize',finish);
+   window.removeEventListener('scroll',queue);
    curtain?.remove();
+ };
+ const keyframes=()=>{
+   const b=mark.getBoundingClientRect(),screen=curtain.getBoundingClientRect();
+   const style=getComputedStyle(mark);
+   const x=(b.left+b.right)/2-(screen.left+screen.width/2);
+   const y=(b.top+b.bottom)/2-(screen.top+screen.height/2);
+   ghost.style.width=b.width+'px';
+   ghost.style.height=b.height+'px';
+   for(const name of ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','color','borderRadius']){
+     ghost.style[name]=style[name];
+   }
+   const scale=Math.max(70/b.width,1);
+   return [
+     {offset:0,transform:`translate(-50%,-50%) scale(${scale})`,backgroundColor:'transparent'},
+     {offset:1,transform:`translate(-50%,-50%) translate(${x}px,${y}px) scale(1)`,backgroundColor:style.backgroundColor}
+   ];
+ };
+ const queue=()=>{
+   if(ended||!motion?.effect?.setKeyframes||frame)return;
+   frame=requestAnimationFrame(()=>{
+     frame=0;
+     if(!ended)motion.effect.setKeyframes(keyframes());
+   });
  };
  if(root.classList.contains('has-studio-intro')&&mark&&ghost&&bg&&ghost.animate){
    root.classList.add('intro-running');
-   const b=mark.getBoundingClientRect(),screen=curtain.getBoundingClientRect();
-   const x=(b.left+b.right)/2-screen.width/2,y=(b.top+b.bottom)/2-screen.height/2;
-   ghost.style.width=b.width+'px';
-   ghost.style.fontSize=getComputedStyle(mark).fontSize;
-   const startScale=Math.max(70/b.width,1);
-   const from=`translate(-50%,-50%) scale(${startScale})`;
-   const to=`translate(-50%,-50%) translate(${x}px,${y}px) scale(1)`;
-   const motion=ghost.animate([
-     {offset:0,transform:from,backgroundColor:'transparent'},
-     {offset:1,transform:to,backgroundColor:getComputedStyle(mark).backgroundColor}
-   ],{duration:1550,delay:1200,easing:'cubic-bezier(.38,.04,.22,1)',fill:'both'});
+   motion=ghost.animate(keyframes(),{duration:1550,delay:1200,easing:'cubic-bezier(.38,.04,.22,1)',fill:'both'});
    bg.animate([{opacity:1},{opacity:0}],{duration:900,delay:1460,easing:'ease-in-out',fill:'both'});
    motion.finished.then(finish,finish);
+   if('ResizeObserver'in window){
+     observer=new ResizeObserver(queue);
+     observer.observe(mark.closest('.masthead-inner'));
+   }
+   document.fonts?.ready.then(queue);
+   window.addEventListener('scroll',queue,{passive:true});
    window.addEventListener('resize',finish,{once:true});
  }else finish();
 }
